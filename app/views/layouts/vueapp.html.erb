@@ -73,6 +73,9 @@
     <% end %>
     <%= vite_client_tag %>
     <%= vite_javascript_tag @application_pack %>
+    <% if ENV['GEOFFREY_WIDGET_URL'].present? %>
+      <script src="<%= ENV['GEOFFREY_WIDGET_URL'] %>"></script>
+    <% end %>
   </head>
   <body class="text-slate-600">
     <div id="app"></div>

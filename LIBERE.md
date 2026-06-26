@@ -38,6 +38,18 @@ Builds a custom image on top of the official `chatwoot/chatwoot` image, copying 
 **Files modified**:
 - `Dockerfile`
 
+### 5. Geoffrey widget script injection
+
+**Env var**: `GEOFFREY_WIDGET_URL`
+
+Loads the [Geoffrey widget](https://github.com/liberetech/chatwoot-geoffrey-widget) directly from the dashboard HTML layout instead of injecting it at the ingress with an nginx `sub_filter`. The widget renders the reservation/issue panel in the conversation sidebar and hooks the "AI Assist" button. Removing the proxy-side rewrite unblocks the migration to Traefik, which has no `sub_filter` equivalent.
+
+The script URL is read from `GEOFFREY_WIDGET_URL`; if the var is unset, no script is rendered (widget disabled). Keeping the URL in config means bumping the widget version is just an env var change in the deployment, no fork rebuild needed.
+
+**Files modified**:
+- `app/views/layouts/vueapp.html.erb`
+- `.env.example`
+
 ## Update Procedure
 
 ### Prerequisites
