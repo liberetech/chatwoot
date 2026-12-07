@@ -2,6 +2,10 @@
 
 Fork of [Chatwoot](https://github.com/chatwoot/chatwoot) with Libere-specific patches. We maintain a `libere-v<version>` branch that rebases our patches on top of each upstream release.
 
+The image is the official `chatwoot/chatwoot` image with our `app/` directory, `config/application.rb` and `Gemfile`/`Gemfile.lock` copied on top (see patch 4). Anything outside those paths (frontend sources, locales, other config) does not reach production, so patches must stay server-side under `app/`.
+
+It runs from `liberetech/spaceport`: the image tag is pinned in `applications/chatwoot/environments/<env>/version.yaml` and `applications/chatwoot-sidekiq/environments/<env>/version.yaml`, and the env vars below go in `applications/chatwoot/environments/<env>/env.txt` (the `chatwoot` ConfigMap; Reloader restarts the pods when it changes).
+
 ## Patches
 
 ### 1. Per-inbox email domain and sender (mailer customization)
@@ -48,6 +52,27 @@ The script URL is read from `GEOFFREY_WIDGET_URL`; if the var is unset, no scrip
 
 **Files modified**:
 - `app/views/layouts/vueapp.html.erb`
+- `.env.example`
+
+### 6. Read-only inboxes (migration to Hi!)
+
+**Env var**: `READ_ONLY_INBOX_IDS` (comma-separated Chatwoot inbox ids; unset or empty means none)
+
+When an inbox moves to Hi!, its agents keep reading and searching its conversations in Chatwoot, but nothing can be written there any more: a reply sent from Chatwoot would reach the guest and never reach Hi!. For the listed inboxes, requests from the dashboard (agents and administrators alike) are rejected with `422` and a message telling the agent to reply from Hi!. The dashboard shows it on the failed message. Blocked:
+
+- new messages and private notes (`POST .../conversations/:id/messages`) and retrying a failed message (`.../messages/:id/retry`);
+- new conversations (`POST .../conversations`);
+- running a macro on any of their conversations (`POST .../macros/:id/execute`).
+
+Requests authenticated with an API access token (integrations, Hi!'s mirror user, agent bots) are not blocked. The list is meant to be edited by Hi!'s native cutover when it locks a group's inboxes (`hi/tools/cutover/40-lock-chatwoot.sh`); a rollback takes them out again.
+
+**Files modified**:
+- `app/controllers/concerns/read_only_inbox_guard.rb` (new)
+- `app/controllers/api/v1/accounts/base_controller.rb`
+- `app/controllers/api/v1/accounts/conversations_controller.rb`
+- `app/controllers/api/v1/accounts/conversations/messages_controller.rb`
+- `app/controllers/api/v1/accounts/macros_controller.rb`
+- `spec/controllers/api/v1/accounts/read_only_inboxes_spec.rb` (new)
 - `.env.example`
 
 ## Update Procedure
@@ -98,3 +123,7 @@ git remote add upstream https://github.com/chatwoot/chatwoot.git
     ```
 
     Push requires `air-build/roles/artifactregistry.writer` permission.
+
+### Shipping a new patch on the current version
+
+Branch from `libere-v<current>`, open the PR against it, and once it is merged build the next suffix of the same version (`v4.15.1-libere.1` → `v4.15.1-libere.2`) with the `docker build`/`docker push` of step 4. Then bump the tag in both `version.yaml` files in spaceport, staging first. Document the patch in this file in the same PR.

@@ -3,6 +3,7 @@ class Api::V1::Accounts::MacrosController < Api::V1::Accounts::BaseController
 
   before_action :fetch_macro, only: [:show, :update, :destroy, :execute]
   before_action :check_authorization, only: [:show, :update, :destroy, :execute]
+  before_action :ensure_macro_conversations_writable!, only: [:execute]
 
   def index
     @macros = Macro.with_visibility(current_user, params)
