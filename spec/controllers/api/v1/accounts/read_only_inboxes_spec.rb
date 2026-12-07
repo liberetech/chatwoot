@@ -94,14 +94,15 @@ RSpec.describe 'Read-only inboxes (READ_ONLY_INBOX_IDS)', type: :request do
       macro = create(:macro, account: account, created_by: administrator, updated_by: administrator,
                              actions: [{ 'action_name' => 'send_message', 'action_params' => ['hello'] }])
 
-      perform_enqueued_jobs do
+      conversation_ids = [conversation.display_id]
+
+      expect do
         post "/api/v1/accounts/#{account.id}/macros/#{macro.id}/execute",
-             params: { conversation_ids: [conversation.display_id] },
+             params: { conversation_ids: conversation_ids },
              headers: administrator.create_new_auth_token
-      end
+      end.not_to have_enqueued_job(MacrosExecutionJob)
 
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(conversation.messages.count).to eq(0)
     end
   end
 end

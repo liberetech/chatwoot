@@ -23,7 +23,7 @@ module ReadOnlyInboxGuard
 
   def ensure_inboxes_writable!(inbox_ids)
     return if authenticate_by_access_token?
-    return if (Array(inbox_ids) & ReadOnlyInboxGuard.inbox_ids).empty?
+    return unless Array(inbox_ids).intersect?(ReadOnlyInboxGuard.inbox_ids)
 
     render json: { error: READ_ONLY_INBOX_ERROR }, status: :unprocessable_entity
   end
