@@ -1,5 +1,6 @@
 class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::Conversations::BaseController
   before_action :ensure_api_inbox, only: :update
+  before_action :ensure_conversation_inbox_writable!, only: [:create, :retry]
 
   def index
     @messages = message_finder.perform
